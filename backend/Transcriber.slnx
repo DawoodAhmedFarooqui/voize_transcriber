@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Transcriber.Api/Transcriber.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Transcriber.Api.Tests/Transcriber.Api.Tests.csproj" />
+  </Folder>
+</Solution>

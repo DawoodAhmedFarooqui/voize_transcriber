@@ -1,0 +1,11 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Transcriber.Api</RootNamespace>
+    <UserSecretsId>01637c34-2fcb-46a5-9763-bbb870ad7519</UserSecretsId>
+  </PropertyGroup>
+
+</Project>

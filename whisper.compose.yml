@@ -1,0 +1,21 @@
+# Free, open-source, self-hosted speech-to-text for Transcription__Provider=Whisper.
+# Speaches (https://speaches.ai) runs faster-whisper behind an OpenAI-compatible API on port 8000.
+#
+#   docker compose -f whisper.compose.yml up -d
+#   curl -X POST http://localhost:8000/v1/models/Systran/faster-whisper-small   # one-time model download (~500 MB)
+#   docker compose -f whisper.compose.yml down
+#
+# The model is stored in the hf-hub-cache volume, so the download is only needed once.
+services:
+  whisper:
+    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    ports:
+      - "8000:8000"
+    environment:
+      # Keep the model in memory instead of unloading it after 5 idle minutes.
+      STT_MODEL_TTL: "-1"
+    volumes:
+      - hf-hub-cache:/home/ubuntu/.cache/huggingface/hub # models survive restarts
+
+volumes:
+  hf-hub-cache:
