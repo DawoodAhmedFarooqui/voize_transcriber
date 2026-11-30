@@ -26,6 +26,29 @@ public class OpenAiTranscriptionServiceTests
         Assert.Contains("name=language", handler.LastRequestBody!.Replace("\"", ""));
     }
 
+    [Fact]
+    public async Task The_requested_language_overrides_the_configured_one()
+    {
+        var handler = new StubHttpHandler((_, _) => Json(HttpStatusCode.OK, """{"text":"Hello"}"""));
+        var service = CreateService(handler, language: "de");
+
+        await service.TranscribeAsync(Audio() with { Language = "en" }, CancellationToken.None);
+
+        var body = handler.LastRequestBody!.Replace("\"", "");
+        Assert.Matches(@"name=language\s+en\s", body);
+        Assert.DoesNotMatch(@"name=language\s+de\s", body);
+    }
+
+    [Fact]
+    public async Task Sends_no_language_when_none_is_requested_or_configured()
+    {
+        var handler = new StubHttpHandler((_, _) => Json(HttpStatusCode.OK, """{"text":"Hello"}"""));
+
+        await CreateService(handler).TranscribeAsync(Audio(), CancellationToken.None);
+
+        Assert.DoesNotContain("name=language", handler.LastRequestBody!.Replace("\"", ""));
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized)]
     [InlineData(HttpStatusCode.TooManyRequests)]

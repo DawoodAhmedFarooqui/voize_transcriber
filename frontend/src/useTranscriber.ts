@@ -30,7 +30,8 @@ interface Audio {
   durationMs: number;
 }
 
-export function useTranscriber() {
+/** `language` is read at upload time, so a "Try again" after changing it uses the new choice. */
+export function useTranscriber(language = '') {
   const [status, setStatus] = useState<Status>({ phase: 'idle' });
   const [transcripts, setTranscripts] = useState<Transcript[]>([]);
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -39,11 +40,13 @@ export function useTranscriber() {
   const startedAtRef = useRef(0);
   const lastAudioRef = useRef<Audio | null>(null); // kept so a failed upload can be retried
   const nextIdRef = useRef(1);
+  const languageRef = useRef(language);
+  languageRef.current = language;
 
   const upload = useCallback(async (audio: Audio) => {
     setStatus({ phase: 'transcribing' });
     try {
-      const text = await transcribe(audio.blob);
+      const text = await transcribe(audio.blob, languageRef.current || undefined);
       lastAudioRef.current = null;
       const transcript = { id: nextIdRef.current++, text, createdAt: new Date(), durationMs: audio.durationMs };
       setTranscripts((previous) => [transcript, ...previous]);

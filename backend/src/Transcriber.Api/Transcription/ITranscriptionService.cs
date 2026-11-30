@@ -1,7 +1,10 @@
 namespace Transcriber.Api.Transcription;
 
-/// <summary>Audio handed to a provider. <see cref="FileExtension"/> is what providers use to detect the codec.</summary>
-public sealed record AudioInput(Stream Content, string MimeType, string FileExtension);
+/// <summary>
+/// Audio handed to a provider. <see cref="FileExtension"/> is what providers use to detect the codec.
+/// <see cref="Language"/> is the ISO-639-1 code the user picked, or null to use the configured default / auto-detect.
+/// </summary>
+public sealed record AudioInput(Stream Content, string MimeType, string FileExtension, string? Language = null);
 
 /// <summary>
 /// The only thing the endpoint knows about transcription. Swapping in another provider

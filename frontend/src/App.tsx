@@ -1,13 +1,21 @@
 import { useState } from 'react';
 import { ErrorBanner } from './components/ErrorBanner';
+import { LanguageSelect } from './components/LanguageSelect';
 import { RecordButton } from './components/RecordButton';
 import { TranscriptList, formatDuration } from './components/TranscriptList';
+import { loadLanguage, saveLanguage, type LanguageCode } from './languages';
 import { isRecordingSupported } from './recorder';
 import { MAX_RECORDING_MS, useTranscriber, type Status } from './useTranscriber';
 
 export default function App() {
   const [supported] = useState(isRecordingSupported);
-  const { status, transcripts, elapsedMs, start, stop, retry, dismiss } = useTranscriber();
+  const [language, setLanguage] = useState<LanguageCode>(loadLanguage);
+  const { status, transcripts, elapsedMs, start, stop, retry, dismiss } = useTranscriber(language);
+
+  const changeLanguage = (next: LanguageCode) => {
+    setLanguage(next);
+    saveLanguage(next);
+  };
 
   return (
     <div className="app">
@@ -19,6 +27,8 @@ export default function App() {
       <main className="app__main">
         <section className="recorder-card" aria-label="Recorder">
           {!supported && <ErrorBanner errorCode="unsupported" />}
+
+          <LanguageSelect value={language} disabled={status.phase === 'transcribing'} onChange={changeLanguage} />
 
           <RecordButton
             phase={status.phase}

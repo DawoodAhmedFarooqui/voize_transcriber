@@ -60,6 +60,30 @@ public sealed class TranscriptionEndpointTests : IDisposable
         Assert.Equal("audio/webm", received.MimeType);
         Assert.Equal("webm", received.FileExtension);
         Assert.Equal("webm-bytes", received.Content);
+        Assert.Null(received.Language); // no field → provider default / auto-detect
+    }
+
+    [Theory]
+    [InlineData("de", "de")]
+    [InlineData(" EN ", "en")]
+    [InlineData("", null)] // "Auto-detect" in the UI
+    public async Task Passes_the_selected_language_to_the_provider(string sent, string? expected)
+    {
+        using var response = await _client.PostAsync(TranscriptionEndpoint.Route, AudioForm([1, 2, 3], "audio/webm", language: sent));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(expected, _transcriber.LastAudio!.Language);
+    }
+
+    [Theory]
+    [InlineData("german")]
+    [InlineData("d3")]
+    public async Task Returns_400_for_an_invalid_language(string language)
+    {
+        using var response = await _client.PostAsync(TranscriptionEndpoint.Route, AudioForm([1, 2, 3], "audio/webm", language: language));
+
+        await AssertProblem(response, HttpStatusCode.BadRequest, "unsupported_language");
+        Assert.Null(_transcriber.LastAudio);
     }
 
     [Fact]
@@ -121,11 +145,17 @@ public sealed class TranscriptionEndpointTests : IDisposable
         Assert.Equal("Healthy", await _client.GetStringAsync("/healthz"));
     }
 
-    private static MultipartFormDataContent AudioForm(byte[] audio, string contentType, string fieldName = TranscriptionEndpoint.AudioField)
+    private static MultipartFormDataContent AudioForm(
+        byte[] audio, string contentType, string fieldName = TranscriptionEndpoint.AudioField, string? language = null)
     {
         var file = new ByteArrayContent(audio);
         file.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
-        return new MultipartFormDataContent { { file, fieldName, "recording" } };
+        var form = new MultipartFormDataContent { { file, fieldName, "recording" } };
+        if (language is not null)
+        {
+            form.Add(new StringContent(language), TranscriptionEndpoint.LanguageField);
+        }
+        return form;
     }
 
     private static async Task<JsonElement> AssertProblem(HttpResponseMessage response, HttpStatusCode expectedStatus, string expectedCode)
@@ -139,7 +169,7 @@ public sealed class TranscriptionEndpointTests : IDisposable
     }
 }
 
-internal sealed record ReceivedAudio(string MimeType, string FileExtension, string Content);
+internal sealed record ReceivedAudio(string MimeType, string FileExtension, string Content, string? Language);
 
 internal sealed class StubTranscriptionService : ITranscriptionService
 {
@@ -150,7 +180,7 @@ internal sealed class StubTranscriptionService : ITranscriptionService
     public async Task<string> TranscribeAsync(AudioInput audio, CancellationToken cancellationToken)
     {
         using var reader = new StreamReader(audio.Content, Encoding.UTF8);
-        LastAudio = new ReceivedAudio(audio.MimeType, audio.FileExtension, await reader.ReadToEndAsync(cancellationToken));
+        LastAudio = new ReceivedAudio(audio.MimeType, audio.FileExtension, await reader.ReadToEndAsync(cancellationToken), audio.Language);
         return Respond();
     }
 }

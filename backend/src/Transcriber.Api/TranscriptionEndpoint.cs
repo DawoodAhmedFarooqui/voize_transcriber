@@ -11,6 +11,7 @@ public static class TranscriptionEndpoint
 {
     public const string Route = "/api/transcriptions";
     public const string AudioField = "audio";
+    public const string LanguageField = "language";
 
     public static void MapTranscriptionEndpoint(this IEndpointRouteBuilder app) =>
         app.MapPost(Route, HandleAsync)
@@ -42,10 +43,12 @@ public static class TranscriptionEndpoint
         }
 
         IFormFile? file;
+        string? requestedLanguage;
         try
         {
             var form = await request.ReadFormAsync(cancellationToken);
             file = form.Files.GetFile(AudioField);
+            requestedLanguage = form[LanguageField].FirstOrDefault();
         }
         catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
         {
@@ -66,10 +69,16 @@ public static class TranscriptionEndpoint
             return Problem(error);
         }
 
+        if (AudioUploadValidator.ValidateLanguage(requestedLanguage, out var language) is { } languageError)
+        {
+            return Problem(languageError);
+        }
+
         var audio = new AudioInput(
             file.OpenReadStream(),
             AudioUploadValidator.BaseMimeType(file.ContentType)!,
-            AudioUploadValidator.FileExtensionFor(file.ContentType)!);
+            AudioUploadValidator.FileExtensionFor(file.ContentType)!,
+            language);
 
         var stopwatch = Stopwatch.StartNew();
         try
@@ -79,8 +88,8 @@ public static class TranscriptionEndpoint
                 var text = await transcriber.TranscribeAsync(audio, cancellationToken);
 
                 // Only metadata is logged: transcripts may contain personal or health data.
-                logger.LogInformation("Transcribed {Bytes} bytes of {MimeType} in {ElapsedMs} ms",
-                    file.Length, audio.MimeType, stopwatch.ElapsedMilliseconds);
+                logger.LogInformation("Transcribed {Bytes} bytes of {MimeType} ({Language}) in {ElapsedMs} ms",
+                    file.Length, audio.MimeType, audio.Language ?? "default", stopwatch.ElapsedMilliseconds);
 
                 return Results.Ok(new TranscriptionResponse(text.Trim()));
             }

@@ -46,6 +46,23 @@ public static class AudioUploadValidator
         new(StatusCodes.Status413PayloadTooLarge, "audio_too_large",
             $"Recordings can be at most {maxBytes / (1024 * 1024.0):0.#} MB.");
 
+    /// <summary>
+    /// The optional "language" form field. Empty means auto-detect (null). Otherwise it must be a
+    /// two-letter ISO-639-1 code such as "de", which is what OpenAI and Whisper accept.
+    /// </summary>
+    public static UploadError? ValidateLanguage(string? language, out string? normalized)
+    {
+        normalized = string.IsNullOrWhiteSpace(language) ? null : language.Trim().ToLowerInvariant();
+        if (normalized is null || (normalized.Length == 2 && normalized.All(char.IsAsciiLetterLower)))
+        {
+            return null;
+        }
+
+        normalized = null;
+        return new(StatusCodes.Status400BadRequest, "unsupported_language",
+            "The language must be a two-letter ISO-639-1 code such as 'de' or 'en'.");
+    }
+
     /// <summary>"audio/webm;codecs=opus" → "webm". Null when the type is not supported.</summary>
     public static string? FileExtensionFor(string? contentType)
     {

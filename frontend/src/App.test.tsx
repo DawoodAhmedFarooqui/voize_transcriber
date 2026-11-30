@@ -20,6 +20,7 @@ const fakeRecording = (blob = audio): Recording => ({ stop: vi.fn().mockResolved
 
 beforeEach(() => {
   vi.resetAllMocks();
+  window.localStorage.clear();
   vi.mocked(isRecordingSupported).mockReturnValue(true);
   vi.mocked(startRecording).mockImplementation(async () => fakeRecording());
   vi.mocked(transcribe).mockResolvedValue('Patient ist wach und orientiert.');
@@ -39,8 +40,22 @@ describe('App', () => {
     await recordAndStop();
 
     expect(await screen.findByText('Patient ist wach und orientiert.')).toBeInTheDocument();
-    expect(transcribe).toHaveBeenCalledWith(audio);
+    expect(transcribe).toHaveBeenCalledWith(audio, undefined); // auto-detect by default
     expect(screen.getByRole('button', { name: 'Start recording' })).toBeEnabled();
+  });
+
+  it('sends the selected language and remembers it', async () => {
+    const { unmount } = render(<App />);
+
+    await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'de');
+    await recordAndStop();
+
+    await screen.findByText('Patient ist wach und orientiert.');
+    expect(transcribe).toHaveBeenCalledWith(audio, 'de');
+
+    unmount();
+    render(<App />);
+    expect(screen.getByRole('combobox', { name: 'Language' })).toHaveValue('de');
   });
 
   it('shows the newest transcript first', async () => {

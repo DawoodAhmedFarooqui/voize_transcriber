@@ -29,6 +29,16 @@ describe('transcribe', () => {
     expect(init?.method).toBe('POST');
     const file = (init?.body as FormData).get('audio') as File;
     expect(file.type).toBe('audio/webm;codecs=opus');
+    expect((init?.body as FormData).has('language')).toBe(false); // server auto-detects
+  });
+
+  it('sends the selected language in the "language" field', async () => {
+    fetchMock.mockResolvedValue(json(200, { text: 'Hello world' }));
+
+    await transcribe(audio, 'en');
+
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect((init?.body as FormData).get('language')).toBe('en');
   });
 
   it('surfaces the error code from a problem+json response', async () => {

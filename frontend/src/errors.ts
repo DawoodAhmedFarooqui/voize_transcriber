@@ -61,6 +61,11 @@ const MESSAGES: Record<string, UserFacingError> = {
     detail: 'The server couldn’t accept the audio your browser recorded. Try another browser.',
     canRetry: false,
   },
+  unsupported_language: {
+    title: 'Unsupported language',
+    detail: 'The server didn’t accept the selected language. Pick another one or use Auto-detect.',
+    canRetry: true,
+  },
 };
 
 const FALLBACK: UserFacingError = { title: 'Something went wrong', detail: 'Please try again.', canRetry: true };

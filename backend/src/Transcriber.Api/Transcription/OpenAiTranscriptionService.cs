@@ -23,9 +23,10 @@ public sealed class OpenAiTranscriptionService(
         file.Headers.ContentType = new MediaTypeHeaderValue(audio.MimeType);
         form.Add(file, "file", $"recording.{audio.FileExtension}"); // OpenAI detects the format from the extension
         form.Add(new StringContent(settings.Model), "model");
-        if (!string.IsNullOrWhiteSpace(settings.Language))
+        var language = audio.Language ?? settings.Language; // the user's choice wins over the configured default
+        if (!string.IsNullOrWhiteSpace(language))
         {
-            form.Add(new StringContent(settings.Language), "language");
+            form.Add(new StringContent(language), "language");
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "audio/transcriptions") { Content = form };

@@ -113,11 +113,11 @@ Settings live in the `Transcription` section of `appsettings.json`. Override the
 | `OPENAI_API_KEY` | none | Required unless the provider is `Fake` |
 | `Transcription__Provider` | `OpenAI` | `OpenAI`, `Whisper` or `Fake` |
 | `Transcription__OpenAI__Model` | `gpt-4o-mini-transcribe` | or `gpt-4o-transcribe`, `whisper-1` |
-| `Transcription__OpenAI__Language` | auto-detect | e.g. `de`; improves accuracy |
+| `Transcription__OpenAI__Language` | auto-detect | e.g. `de`; improves accuracy. The language picked in the UI overrides it |
 | `Transcription__OpenAI__TimeoutSeconds` | `60` | |
 | `Transcription__Whisper__BaseUrl` | `http://localhost:8000/v1/` | The Speaches server |
 | `Transcription__Whisper__Model` | `Systran/faster-whisper-small` | Must match the model the server downloaded |
-| `Transcription__Whisper__Language` | auto-detect | e.g. `de` |
+| `Transcription__Whisper__Language` | auto-detect | e.g. `de`. The language picked in the UI overrides it |
 | `Transcription__Whisper__TimeoutSeconds` | `120` | Higher because CPU inference is slower |
 | `Transcription__Whisper__ApiKey` | none | Only if the server was started with `API_KEY` |
 | `Transcription__MaxUploadBytes` | `26214400` (25 MB) | Same as OpenAI's limit |
@@ -126,7 +126,7 @@ No key is committed: `appsettings.json` ships with an empty key, and `.env*` is 
 
 ## API
 
-`POST /api/transcriptions`: `multipart/form-data` with the recording in a field named `audio`.
+`POST /api/transcriptions`: `multipart/form-data` with the recording in a field named `audio`, plus an optional `language` field (ISO-639-1, e.g. `de`, `en`). Without it, or when it is empty, the configured `Language` is used, or the provider auto-detects.
 
 - **200** `{ "text": "Blutdruck 120 zu 80." }`
 - **Errors** are [RFC 7807](https://www.rfc-editor.org/rfc/rfc7807) `application/problem+json` with a stable `code`:
@@ -135,6 +135,7 @@ No key is committed: `appsettings.json` ships with an empty key, and `.env*` is 
 |---|---|---|
 | 400 | `invalid_upload` | Not multipart, malformed form, or no `audio` field |
 | 400 | `empty_audio` | The file is empty |
+| 400 | `unsupported_language` | `language` is not a two-letter ISO-639-1 code |
 | 413 | `audio_too_large` | Over `MaxUploadBytes` |
 | 415 | `unsupported_audio_format` | Not an accepted audio type |
 | 502 | `transcription_failed` | Provider error, timeout, bad key, unexpected response |

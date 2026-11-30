@@ -176,6 +176,34 @@ p {
   }
 }
 
+.language-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.language-select__input {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.language-select__input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.language-select__input:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 /* Buttons */
 
 .button {

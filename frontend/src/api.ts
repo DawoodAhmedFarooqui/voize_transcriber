@@ -12,9 +12,11 @@ export class TranscriptionError extends Error {
   }
 }
 
-export async function transcribe(audio: Blob): Promise<string> {
+/** `language` is an ISO-639-1 code such as "de". Omitted or empty, the server auto-detects. */
+export async function transcribe(audio: Blob, language?: string): Promise<string> {
   const form = new FormData();
   form.append('audio', audio, 'recording');
+  if (language) form.append('language', language);
 
   let response: Response;
   try {
